@@ -1,0 +1,42 @@
+# Оновлює стрічку новин з відкритого каналу t.me/s/novyny_podilla і викладає сайт (папка site/) на GitHub Pages.
+# Працює й на будь-якому іншому хостингу: досить періодично запускати tools/news_from_telegram.py і копіювати site/.
+name: sait
+on:
+  schedule:
+    - cron: "17,47 * * * *"   # двічі на годину (GitHub може запізнюватись)
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: { group: sait, cancel-in-progress: false }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install pillow
+      - name: Нові дописи з каналу
+        run: python tools/news_from_telegram.py --pages 3 && python tools/shrink_images.py
+      - name: Зберегти нове в репозиторій
+        run: |
+          git config user.name "sait-bot"
+          git config user.email "sait-bot@users.noreply.github.com"
+          git add site/data/news.json site/news/img
+          git diff --cached --quiet || (git commit -m "Новини: оновлення" && git push)
+      - name: Публічна збірка (без документів, на які ще немає дозволу)
+        run: python tools/public_build.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.d.outputs.page_url }}" }
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

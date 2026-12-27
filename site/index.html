@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подільська конференція — тестова версія сайту</title>
+<meta name="claude:search" content="Тестова версія сайту Подільської конференції Церкви адвентистів сьомого дня: стрічка новин із Telegram-каналу, громади трьох областей на карті й у списку, сторінки відділів із матеріалами. Схоже на сайт церковної організації з новинами, пошуком церкви й бібліотекою матеріалів.">
+<meta name="description" content="Подільська конференція Церкви адвентистів сьомого дня: Вінницька, Житомирська й Хмельницька області. Новини, громади, відділи.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="var(--sea)"/><path d="M20 7v26M12 15h16" stroke="var(--wheat)" stroke-width="3.4" stroke-linecap="round"/></svg>
+      <span><b>Подільська конференція</b><small>Церква адвентистів сьомого дня</small></span>
+    </a>
+    <button class="burger" id="burger" aria-label="Меню" aria-expanded="false">☰</button>
+    <nav id="nav">
+      <a href="#novyny">Новини</a>
+      <a href="#tserkvy">Громади</a>
+      <a href="#viddily">Відділи</a>
+      <a href="#pro">Про нас</a>
+      <a href="#kontakty">Контакти</a>
+    </nav>
+  </div>
+</header>
+<div class="testline">Тестова версія для погодження. Дані громад — із сайту Українського уніону, новини — з каналу «Новини Поділля».</div>
+
+<main id="app"><p class="wrap loading">Завантаження…</p></main>
+
+<footer class="foot">
+  <div class="wrap cols">
+    <div>
+      <b>Подільська конференція Церкви адвентистів сьомого дня</b>
+      <p>Вінницька, Житомирська й Хмельницька області</p>
+      <p>м. Вінниця, вул. Келецька, 50А<br>+380 93 392 17 30 · +380 97 008 83 27<br>pk@adventist.ua</p>
+    </div>
+    <div>
+      <b>Розділи</b>
+      <p><a href="#novyny">Новини</a><br><a href="#tserkvy">Знайти громаду</a><br><a href="#viddily">Відділи</a><br><a href="#pro">Про конференцію</a></p>
+    </div>
+    <div>
+      <b>Ми в мережі</b>
+      <p><a href="https://t.me/novyny_podilla">Telegram «Новини Поділля»</a><br><a href="https://adventist.ua/">Український уніон — adventist.ua</a><br><a href="https://adventist.ua/donate/">Пожертвувати (сторінка уніону)</a></p>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
