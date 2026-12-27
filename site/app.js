@@ -9,28 +9,50 @@ const cache = {};
 const load = f => cache[f] ??= fetch('data/' + f).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
 
 const OBL = {
-  'Хмельницька': {c:'#e0a21c', g:'Хмельницька область'},
-  'Вінницька':   {c:'#2e8fa6', g:'Вінницька область'},
-  'Житомирська': {c:'#6a9a3c', g:'Житомирська область'}
+  'Вінницька':   {c:'#1f4fd1', g:'Вінницька область'},
+  'Хмельницька': {c:'#f6a80e', g:'Хмельницька область'},
+  'Житомирська': {c:'#14a26b', g:'Житомирська область'}
 };
 const MONTHS = ['січня','лютого','березня','квітня','травня','червня','липня','серпня','вересня','жовтня','листопада','грудня'];
 const fmtDate = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
 const size = b => b > 1e6 ? (b/1e6).toFixed(1).replace('.', ',') + ' МБ' : Math.max(1, Math.round(b/1e3)) + ' КБ';
 
-/* ---------- відділи ---------- */
-const ICON = {
-  kids:'<circle cx="21" cy="14" r="7"/><path d="M8 38c1-9 6-13 13-13s12 4 13 13"/>',
-  youth:'<path d="M21 4l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/>',
-  path:'<path d="M6 36l10-24 6 12 4-6 10 18z"/>',
-  family:'<circle cx="13" cy="13" r="5"/><circle cx="29" cy="13" r="5"/><path d="M4 34c1-7 5-10 9-10s8 3 8 10M21 34c0-7 4-10 8-10s8 3 9 10"/>',
-  women:'<circle cx="21" cy="14" r="8"/><path d="M21 22v14M14 30h14"/>',
-  health:'<path d="M21 36S6 27 6 16a8 8 0 0 1 15-4 8 8 0 0 1 15 4c0 11-15 20-15 20z"/>',
-  book:'<path d="M6 8h12a3 3 0 0 1 3 3v25a3 3 0 0 0-3-3H6zM36 8H24a3 3 0 0 0-3 3v25a3 3 0 0 1 3-3h12z"/>',
-  music:'<path d="M16 32V10l18-4v22"/><circle cx="12" cy="32" r="4"/><circle cx="30" cy="28" r="4"/>',
-  talk:'<path d="M6 8h30v20H18l-8 7v-7H6z"/>',
-  hand:'<path d="M8 24l8-8 6 6 12-12M26 10h8v8"/>',
-  shield:'<path d="M21 4l14 5v10c0 9-6 15-14 19C13 34 7 28 7 19V9z"/>'
+/* ---------- значки (лінійні, 24×24) ---------- */
+const P = {
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+  news:'<path d="M4 4h13v16H6a2 2 0 0 1-2-2zM17 8h3v10a2 2 0 0 1-2 2"/><path d="M8 8h5M8 12h5M8 16h3"/>',
+  church:'<path d="M12 2v4M10 4h4M6 21V11l6-5 6 5v10"/><path d="M3 21h18M10 21v-4a2 2 0 0 1 4 0v4"/>',
+  users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3.2-6 6.5-6s6 2 6.5 6"/><circle cx="17" cy="9" r="2.6"/><path d="M16.5 14c2.7.2 4.6 2 5 5"/>',
+  heart:'<path d="M12 20s-8-4.8-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.2-8 11-8 11z"/>',
+  download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  phone:'<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/>',
+  mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/>',
+  send:'<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+  layers:'<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
+  calendar:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  bookopen:'<path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>',
+  more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  /* відділи */
+  kids:'<circle cx="12" cy="7" r="3.5"/><path d="M5 21c.6-5 3.4-8 7-8s6.4 3 7 8"/>',
+  youth:'<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  path:'<path d="M3 20 9.5 6l4 8 2.5-4L21 20z"/>',
+  family:'<circle cx="7.5" cy="7" r="3"/><circle cx="16.5" cy="7" r="3"/><path d="M2 20c.5-4 2.8-6 5.5-6s5 2 5.5 6M11 20c.5-4 2.8-6 5.5-6s5 2 5.5 6"/>',
+  women:'<circle cx="12" cy="8" r="5"/><path d="M12 13v8M8.5 17.5h7"/>',
+  health:'<path d="M12 20s-8-4.8-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 6.2-8 11-8 11z"/><path d="M8 11h2l1-2 2 4 1-2h2"/>',
+  book:'<path d="M2 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H2zM22 4h-7a3 3 0 0 0-3 3v14a2 2 0 0 1 2-2h8z"/>',
+  music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  talk:'<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>',
+  hand:'<path d="M11 14h2a2 2 0 0 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16"/><path d="m7 20 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.8-2.9l-4.2 3.9"/><path d="m2 15 6 6"/>',
+  shield:'<path d="M12 2 20 5v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/><path d="m9 12 2 2 4-4"/>'
 };
+const ico = (n, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ''}</svg>`;
+const arrow = t => `<span class="link-arrow">${t} ${ico('arrow')}</span>`;
+
 const DEPTS = [
   {id:'dytiachyi', name:'Дитячий відділ', d:'Суботня школа для дітей, свята, матеріали для вчителів і батьків', i:'kids', live:true},
   {id:'molod', name:'Молодіжний відділ', d:'Молодіжні зустрічі, табори, служіння молоді', i:'youth'},
@@ -44,82 +66,149 @@ const DEPTS = [
   {id:'sotsialne', name:'Соціальне служіння', d:'Допомога людям, соціальні центри, волонтери', i:'hand'},
   {id:'kapelany', name:'Капеланське служіння', d:'Капелани в громадах, лікарнях і війську', i:'shield'}
 ];
-const depIcon = i => `<svg viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${ICON[i]}</svg>`;
 
 /* теми групи «ВДС Поділля» → розділи сторінки */
 const KID_GROUPS = [
-  {t:'Суботня школа за віком', topics:['Джерельце (3-5 років)','Струмочок (6-9 років)','Подолання (10-14 років)']},
-  {t:'Свята й особливі дні', topics:['Новий рік, Різдво','1 вересня','Жатва','Весна. Мама. Жінка.','День матері','День тата ( дідусь)','Благословіння на літо, подяка за навчальний рік','Благословення новонародженого']},
-  {t:'Для дитячих служителів', topics:['Проповіді','Дитячі історії','Канікулярки','Книги, матеріали','Cім\'я. Сценарії','Питання-відповіді','Місійні вісті для дітей','Ідеї для служіння']},
-  {t:'Для батьків', topics:['Для батьків']},
-  {t:'Оголошення', topics:['Оголошення']}
+  {t:'Суботня школа за віком', i:'bookopen', topics:['Джерельце (3-5 років)','Струмочок (6-9 років)','Подолання (10-14 років)']},
+  {t:'Свята й особливі дні', i:'star', topics:['Новий рік, Різдво','1 вересня','Жатва','Весна. Мама. Жінка.','День матері','День тата ( дідусь)','Благословіння на літо, подяка за навчальний рік','Благословення новонародженого']},
+  {t:'Для дитячих служителів', i:'users', topics:['Проповіді','Дитячі історії','Канікулярки','Книги, матеріали','Cім\'я. Сценарії','Питання-відповіді','Місійні вісті для дітей','Ідеї для служіння']},
+  {t:'Для батьків', i:'family', topics:['Для батьків']},
+  {t:'Оголошення', i:'bell', topics:['Оголошення']}
 ];
 
-/* ---------- шматки сторінок ---------- */
-const newsCard = (n, lead) => `<a class="card${lead?' lead':''}" href="#novyna-${n.id}">
-  ${n.photos[0] ? `<img class="ph" loading="lazy" src="${esc(n.photos[0])}" alt="">` : `<div class="ph"></div>`}
-  <div class="in"><time>${fmtDate(n.date)}</time><h3>${esc(n.title)}</h3><p>${esc(n.text.slice(n.title.length).trim().slice(0, 260))}</p></div></a>`;
+/* ---------- новини: заголовок і текст ---------- */
+const headline = n => {
+  const first = n.text.split('\n').map(s => s.trim()).find(Boolean) || n.title;
+  if (first.length <= 140) return first;
+  const cut = first.slice(0, 120); return cut.slice(0, cut.lastIndexOf(' ')) + '…';
+};
+const bodyText = n => {
+  const lines = n.text.split('\n').map(s => s.trim()).filter(Boolean);
+  return headline(n) === lines[0] ? lines.slice(1).join('\n') : n.text;
+};
+const meta = n => `<span class="meta">${ico('clock')}${fmtDate(n.date)}</span>`;
+const newsCard = n => `<a class="ncard" href="#novyna-${n.id}">
+  <div class="ph">${n.photos[0] ? `<img loading="lazy" src="${esc(n.photos[0])}" alt="">` : ''}<span class="tag">Новини</span></div>
+  <div class="in"><h3>${esc(headline(n))}</h3><p>${esc(bodyText(n).slice(0, 220))}</p>${meta(n)}</div></a>`;
 
+const pageHead = (crumb, title, text, extra = '') => `<section class="phead"><div class="wrap">
+  <div class="crumbs"><a href="#">Головна</a> / ${crumb}</div>
+  <h1>${title}</h1>${text ? `<p>${text}</p>` : ''}${extra}</div></section>`;
+const sfield = (id, ph) => `<label class="sfield">${ico('search')}<input id="${id}" type="search" placeholder="${ph}" aria-label="${ph}"></label>`;
+
+/* ---------- головна ---------- */
 async function home() {
   const [news, ch] = await Promise.all([load('news.json'), load('churches.json')]);
+  let kids = [];
+  try { kids = await load('dytiachyi.json'); } catch (e) {}
+  const lead = news.find(n => n.photos.length) || news[0];
+  const rest = news.filter(n => n !== lead).slice(0, 6);
+  const nCh = ch.filter(c => !c.group).length, nGr = ch.length - nCh;
   app.innerHTML = `
   <section class="hero"><div class="wrap">
     <div>
-      <h1>Подільська конференція Церкви адвентистів сьомого дня</h1>
-      <p>Громади Вінницької, Житомирської й Хмельницької областей. Новини, адреси богослужінь і матеріали для служіння — в одному місці.</p>
-      <div class="figs">
-        <div><b>${ch.filter(c => !c.group).length}</b><span>церков</span></div>
-        <div><b>${ch.filter(c => c.group).length}</b><span>груп</span></div>
-        <div><b>3</b><span>області</span></div>
-        <div><b>4 336</b><span>членів церкви</span></div>
-        </div>
-      <div class="btns"><a class="btn" href="#tserkvy">Знайти громаду поруч</a><a class="btn ghost" href="#novyny">Усі новини</a></div>
+      <div class="eyebrow">Подільська конференція</div>
+      <h1>Церква адвентистів сьомого дня <span>на Поділлі</span></h1>
+      <p class="lead">Громади Вінницької, Житомирської й Хмельницької областей. Новини, адреси богослужінь і матеріали для служіння — в одному місці.</p>
+      <div class="btns"><a class="btn" href="#tserkvy">${ico('pin')}Знайти громаду поруч</a><a class="btn light" href="#novyny">Читати новини</a></div>
+      <div class="stats">
+        <div class="stat"><b>${nCh}</b><span>церков</span></div>
+        <div class="stat"><b>${nGr}</b><span>груп</span></div>
+        <div class="stat"><b>3</b><span>області</span></div>
+        <div class="stat"><b>4 336</b><span>членів церкви</span></div>
+      </div>
     </div>
-    <div id="heromap" role="img" aria-label="Карта громад трьох областей"></div>
+    <div class="feature-wrap">
+      <div class="float-badge"><span class="ic y">${ico('send')}</span><span><b>Новини щодня</b>з каналу «Новини Поділля»</span></div>
+      <a class="feature" href="#novyna-${lead.id}">
+        ${lead.photos[0] ? `<img src="${esc(lead.photos[0])}" alt="">` : ''}
+        <div class="fbox"><span class="tag blue">Остання новина</span><h3>${esc(headline(lead))}</h3>${meta(lead)}</div>
+      </a>
+    </div>
   </div></section>
-  <section class="band"><div class="wrap">
-    <div class="head"><h2>Новини Поділля</h2><a href="#novyny">Усі новини →</a></div>
-    <div class="grid">${news.slice(0, 7).map((n, k) => newsCard(n, k === 0)).join('')}</div>
+
+  <section class="sec"><div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Що є на сайті</div><h2>Усе для громад Поділля</h2></div>
+      <p>Новини конференції, адреси громад із картою та матеріали відділів, які можна відкрити й завантажити.</p></div>
+    <div class="tiles">
+      <a class="tile" href="#novyny"><span class="ic">${ico('news')}</span><h3>Новини</h3><p>Події громад і конференції. Оновлюються самі з Telegram-каналу.</p>${arrow('Читати')}</a>
+      <a class="tile" href="#tserkvy"><span class="ic y">${ico('church')}</span><h3>Громади</h3><p>${ch.length} громад і груп на карті трьох областей, з адресою й маршрутом.</p>${arrow('Знайти')}</a>
+      <a class="tile" href="#viddily"><span class="ic g">${ico('layers')}</span><h3>Відділи</h3><p>Діти, молодь, сім'я, здоров'я та інші служіння конференції.</p>${arrow('Переглянути')}</a>
+      <a class="tile" href="#viddil-dytiachyi"><span class="ic">${ico('download')}</span><h3>Матеріали</h3><p>${kids.length || 'Сотні'} уроків, сценаріїв і посібників дитячого відділу.</p>${arrow('Відкрити')}</a>
+    </div>
   </div></section>
-  <section class="band alt"><div class="wrap">
-    <div class="head"><h2>Відділи конференції</h2><a href="#viddily">Усі відділи →</a></div>
-    ${depGrid()}
+
+  <section class="sec soft"><div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Новини Поділля</div><h2>Останні події</h2></div><a class="link-arrow" href="#novyny">Усі новини ${ico('arrow')}</a></div>
+    <div class="news-grid">${rest.map(newsCard).join('')}</div>
+  </div></section>
+
+  <section class="sec"><div class="wrap mapblock">
+    <div>
+      <div class="eyebrow">Громади</div>
+      <h2>Знайдіть церкву поруч із домом</h2>
+      <p>Усі громади й групи конференції на одній карті. Виберіть свою область або впишіть назву міста чи села.</p>
+      <ul class="checks">${Object.entries(OBL).map(([o, v]) => `<li><span class="dot" style="background:${v.c}"></span>${o} область — ${ch.filter(c => c.oblast === o).length} громад</li>`).join('')}</ul>
+      <form class="searchbox" id="hs"><input id="hsq" type="search" placeholder="Місто або село" aria-label="Місто або село"><button class="btn" type="submit">${ico('search')}Шукати</button></form>
+    </div>
+    <div class="mapcard"><div id="heromap" role="img" aria-label="Карта громад трьох областей"></div></div>
+  </div></section>
+
+  <section class="sec soft"><div class="wrap">
+    <div class="sec-head"><div><div class="eyebrow">Служіння</div><h2>Відділи конференції</h2></div><a class="link-arrow" href="#viddily">Усі відділи ${ico('arrow')}</a></div>
+    ${depGrid(DEPTS.slice(0, 6))}
+  </div></section>
+
+  <section class="band-dark"><div class="wrap">
+    <div><div class="eyebrow">Про конференцію</div><h2>Разом служимо Поділлю з 1981 року</h2>
+      <p>Подільська конференція — одна з конференцій Українського уніону Церкви адвентистів сьомого дня.</p>
+      <a class="link-arrow" href="#pro">Детальніше ${ico('arrow')}</a></div>
+    <div class="bignums">
+      <div><b>4 336</b>членів церкви</div>
+      <div><b>${ch.length}</b>громад і груп</div>
+      <div><b>3</b>області</div>
+      <div><b>11</b>відділів служіння</div>
+    </div>
   </div></section>`;
-  drawMap('heromap', ch, {mini:true});
+  $('#hs').addEventListener('submit', e => { e.preventDefault(); pendingSearch = $('#hsq').value.trim(); location.hash = 'tserkvy'; });
+  drawMap('heromap', ch, {mini: true});
 }
+let pendingSearch = '';
 
 async function newsList() {
   const news = await load('news.json');
-  let shown = 18;
-  app.innerHTML = `<section class="band"><div class="wrap">
-    <div class="head"><h2>Новини Поділля</h2><a href="https://t.me/novyny_podilla">Канал у Telegram →</a></div>
-    <div class="ctools"><input id="nq" type="search" placeholder="Пошук у новинах: місто, подія…" aria-label="Пошук у новинах"></div>
-    <div class="grid" id="ng"></div><div class="more"><button class="btn" id="nm">Показати ще</button></div>
+  let shown = 12;
+  app.innerHTML = pageHead('Новини', 'Новини Поділля', 'Події громад і конференції. Стрічка оновлюється сама з Telegram-каналу «Новини Поділля».') +
+  `<section class="page"><div class="wrap">
+    <div class="tools">${sfield('nq', 'Пошук у новинах: місто, подія…')}<a class="btn light sm" href="https://t.me/novyny_podilla">${ico('send')}Канал у Telegram</a></div>
+    <div class="news-grid" id="ng"></div><div class="more"><button class="btn" id="nm">Показати ще</button></div>
   </div></section>`;
   const draw = () => {
     const q = $('#nq').value.trim().toLowerCase();
     const list = news.filter(n => !q || n.text.toLowerCase().includes(q));
-    $('#ng').innerHTML = list.slice(0, shown).map(n => newsCard(n)).join('') || '<p>Нічого не знайдено.</p>';
+    $('#ng').innerHTML = list.slice(0, shown).map(newsCard).join('') || '<p class="empty">Нічого не знайдено.</p>';
     $('#nm').hidden = list.length <= shown;
   };
-  $('#nq').addEventListener('input', () => { shown = 18; draw(); });
-  $('#nm').addEventListener('click', () => { shown += 18; draw(); });
+  $('#nq').addEventListener('input', () => { shown = 12; draw(); });
+  $('#nm').addEventListener('click', () => { shown += 12; draw(); });
   draw();
 }
 
 async function newsItem(id) {
   const news = await load('news.json');
   const n = news.find(x => String(x.id) === id);
-  if (!n) { app.innerHTML = '<div class="article"><p>Новину не знайдено.</p><a href="#novyny">До новин</a></div>'; return; }
-  const body = n.text.slice(n.title.length).trim();
-  app.innerHTML = `<article class="article">
-    <a class="back" href="#novyny">← Усі новини</a>
-    <time>${fmtDate(n.date)}</time><h1 style="font-size:clamp(28px,4vw,42px)">${esc(n.title)}</h1>
+  if (!n) { app.innerHTML = pageHead('<a href="#novyny">Новини</a>', 'Новину не знайдено', ''); return; }
+  const more = news.filter(x => x !== n).slice(0, 3);
+  app.innerHTML = `<section class="page"><div class="wrap"><article class="article">
+    <div class="crumbs"><a href="#">Головна</a> / <a href="#novyny">Новини</a></div>
+    <h1>${esc(headline(n))}</h1>${meta(n)}
     ${n.photos.length ? `<div class="gal" id="gal">${n.photos.map(p => `<img src="${esc(p)}" alt="">`).join('')}</div>
       ${n.photos.length > 1 ? '<div class="galnav"><button id="gp" aria-label="Попереднє фото">‹</button><button id="gn" aria-label="Наступне фото">›</button></div>' : ''}` : ''}
-    <div class="txt">${body.split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('')}</div>
-    <p><a href="${esc(n.link)}">Допис у каналі «Новини Поділля»${n.video ? ' (там є відео)' : ''} →</a></p>
-  </article>`;
+    <div class="txt">${bodyText(n).split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('')}</div>
+    <a class="srcbox" href="${esc(n.link)}"><span class="ic">${ico('send')}</span><span><b>Допис у каналі «Новини Поділля»</b>${n.video ? 'Там є відео' : 'Відкрити в Telegram'}</span></a>
+  </article></div></section>
+  <section class="sec soft"><div class="wrap"><div class="sec-head"><h2>Інші новини</h2><a class="link-arrow" href="#novyny">Усі новини ${ico('arrow')}</a></div>
+    <div class="news-grid">${more.map(newsCard).join('')}</div></div></section>`;
   const g = $('#gal');
   const step = d => g && g.scrollBy({left: d * g.clientWidth, behavior: 'smooth'});
   $('#gp')?.addEventListener('click', () => step(-1));
@@ -130,37 +219,36 @@ async function newsItem(id) {
 let maps = {};
 async function drawMap(elId, churches, opt = {}) {
   const el = document.getElementById(elId);
-  if (!el || !window.L) { if (el) el.innerHTML = '<p style="padding:20px">Карта не завантажилась.</p>'; return; }
+  if (!el || !window.L) { if (el) el.innerHTML = '<p class="empty">Карта не завантажилась.</p>'; return; }
   const geo = await load('oblasti.geojson');
-  const m = L.map(el, {scrollWheelZoom: !opt.mini, zoomControl: !opt.mini, attributionControl: true});
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '© OpenStreetMap'}).addTo(m);
+  const m = L.map(el, {scrollWheelZoom: false, zoomSnap: .25, zoomControl: !opt.mini, attributionControl: true});
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '© OpenStreetMap'}).addTo(m);
   const shape = L.geoJSON(geo, {style: f => {
     const o = Object.values(OBL).find(v => v.g === f.properties.name);
-    return {color: opt.mini ? '#ffffff' : o.c, weight: 2, fillColor: o.c, fillOpacity: opt.mini ? .35 : .08};
+    return {color: o.c, weight: 2, fillColor: o.c, fillOpacity: .07};
   }}).addTo(m);
-  m.fitBounds(shape.getBounds(), {padding: [10, 10]});
+  m.fitBounds(shape.getBounds(), {padding: [12, 12]});
   const marks = {};
   churches.forEach(c => {
-    const mk = L.circleMarker([c.lat, c.lng], {radius: opt.mini ? 5 : 7, color: '#fff', weight: 1.5, fillColor: opt.mini ? '#f2b93b' : OBL[c.oblast].c, fillOpacity: 1})
-      .addTo(m).bindPopup(`<b>${esc(c.name)}${c.group ? ' (група)' : ''}</b><br>${esc(c.addr)}${c.pastor ? '<br>Пастор: ' + esc(c.pastor) : ''}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}">Прокласти маршрут</a>`);
+    const mk = L.circleMarker([c.lat, c.lng], {radius: opt.mini ? 5.5 : 7, color: '#fff', weight: 2, fillColor: OBL[c.oblast].c, fillOpacity: 1})
+      .addTo(m).bindPopup(`<b>${esc(c.name)}${c.group ? ' (група)' : ''}</b><br>${esc(c.addr)}${c.pastor ? '<br>Пастор: ' + esc(c.pastor) : ''}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}" target="_blank" rel="noopener">Прокласти маршрут →</a>`);
     marks[c.id] = mk;
   });
   maps[elId] = {m, marks};
-  setTimeout(() => m.invalidateSize(), 200);
+  const fit = () => { m.invalidateSize(); m.fitBounds(shape.getBounds(), {padding: [12, 12]}); };
+  setTimeout(fit, 150); setTimeout(fit, 600);
 }
 
 async function churchesPage() {
   const ch = await load('churches.json');
   let obl = '';
-  app.innerHTML = `<section class="band"><div class="wrap">
-    <div class="head"><h2>Громади Подільської конференції</h2><span>${ch.length} громад і груп у трьох областях</span></div>
-    <div class="ctools">
-      <input id="cq" type="search" placeholder="Місто, село або вулиця" aria-label="Пошук громади">
-      <div class="chips" id="cf"></div>
-    </div>
-    <div class="cmap"><div id="map" role="region" aria-label="Карта громад"></div><div class="clist" id="cl"></div></div>
-    <p class="note" style="margin-top:16px">Адреси й координати взято з відкритого списку громад Українського уніону (adventist.ua/churches). Час богослужінь, фото й контакти громад додамо, коли їх зберемо.</p>
+  app.innerHTML = pageHead('Громади', 'Громади конференції', `${ch.length} громад і груп у Вінницькій, Житомирській і Хмельницькій областях. Натисніть громаду в списку — карта покаже її.`) +
+  `<section class="page"><div class="wrap">
+    <div class="tools">${sfield('cq', 'Місто, село або вулиця')}<div class="chips" id="cf"></div></div>
+    <div class="cmap"><div class="clist" id="cl"></div><div id="map" role="region" aria-label="Карта громад"></div></div>
+    <p class="note" style="margin-top:22px">Адреси й координати взято з відкритого списку громад Українського уніону (adventist.ua/churches). Час богослужінь, фото й контакти громад додамо, коли їх зберемо.</p>
   </div></section>`;
+  if (pendingSearch) { $('#cq').value = pendingSearch; pendingSearch = ''; }
   const counts = ch.reduce((a, c) => (a[c.oblast] = (a[c.oblast] || 0) + 1, a), {});
   const chips = () => $('#cf').innerHTML = [['', 'Усі', ch.length], ...Object.keys(OBL).map(o => [o, o, counts[o]])]
     .map(([v, t, n]) => `<button class="chip${obl === v ? ' on' : ''}" data-o="${v}">${v ? `<span class="dot" style="background:${OBL[v].c}"></span>` : ''}${t}<i>${n}</i></button>`).join('');
@@ -170,17 +258,17 @@ async function churchesPage() {
     const by = {};
     f.forEach(c => (by[c.oblast] ??= []).push(c));
     $('#cl').innerHTML = Object.keys(OBL).filter(o => by[o]).map(o => `<h3><span class="dot" style="background:${OBL[o].c}"></span>${o} область · ${by[o].length}</h3>` +
-      by[o].sort((a, b) => a.name.localeCompare(b.name, 'uk')).map(c => `<div class="ch" data-id="${c.id}" tabindex="0"><b>${esc(c.name)}${c.group ? ' <small style="font-weight:400;color:var(--mute)">група</small>' : ''}</b><span>${esc(c.addr)}</span>${c.pastor ? `<span>Пастор: ${esc(c.pastor)}</span>` : ''}</div>`).join('')).join('')
-      || '<p style="padding:14px">Нічого не знайдено.</p>';
+      by[o].sort((a, b) => a.name.localeCompare(b.name, 'uk')).map(c => `<div class="ch" data-id="${c.id}" tabindex="0" role="button"><b>${esc(c.name)}${c.group ? '<small>група</small>' : ''}</b><span>${esc(c.addr)}</span>${c.pastor ? `<span class="p">Пастор: ${esc(c.pastor)}</span>` : ''}</div>`).join('')).join('')
+      || '<p class="empty">Нічого не знайдено.</p>';
     const mp = maps.map; if (!mp) return;
     Object.entries(mp.marks).forEach(([id, mk]) => { const on = f.some(c => String(c.id) === id); mk.setStyle({opacity: on ? 1 : 0, fillOpacity: on ? 1 : 0}); });
   };
   const pick = id => {
     const mp = maps.map, c = ch.find(x => String(x.id) === id); if (!mp || !c) return;
-    mp.m.setView([c.lat, c.lng], 13); mp.marks[c.id].openPopup();
     document.querySelectorAll('.ch.sel').forEach(e => e.classList.remove('sel'));
     document.querySelector(`.ch[data-id="${c.id}"]`)?.classList.add('sel');
-    if (innerWidth < 900) $('#map').scrollIntoView({behavior: 'smooth'});
+    if (innerWidth < 960) $('#map').scrollIntoView({behavior: 'smooth', block: 'center'});
+    mp.m.setView([c.lat, c.lng], 13); mp.marks[c.id].openPopup();
   };
   $('#cf').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; obl = b.dataset.o; chips(); list(); });
   $('#cq').addEventListener('input', list);
@@ -190,22 +278,24 @@ async function churchesPage() {
 }
 
 /* ---------- відділи ---------- */
-const depGrid = () => `<div class="dgrid">${DEPTS.map(d => `<a class="dep${d.live ? ' live' : ''}" href="#viddil-${d.id}">${depIcon(d.i)}<em>${d.live ? 'Є матеріали' : 'Готується'}</em><h3>${esc(d.name)}</h3><p>${esc(d.d)}</p></a>`).join('')}</div>`;
+const depGrid = (list = DEPTS) => `<div class="dgrid">${list.map(d => `<a class="dep${d.live ? ' live' : ''}" href="#viddil-${d.id}"><span class="ic${d.live ? ' g' : ''}">${ico(d.i)}</span><span><h3>${esc(d.name)}</h3><p>${esc(d.d)}</p><span class="st">${d.live ? 'Є матеріали' : 'Сторінка готується'}</span></span></a>`).join('')}</div>`;
 
 function deptsPage() {
-  app.innerHTML = `<section class="band"><div class="wrap"><div class="head"><h2>Відділи конференції</h2></div>${depGrid()}
-  <p class="note" style="margin-top:18px">Кожен відділ має свою сторінку за одним зразком: хто веде, найближчі події, матеріали за темами. Для прикладу заповнено Дитячий відділ.</p></div></section>`;
+  app.innerHTML = pageHead('Відділи', 'Відділи конференції', 'Кожен відділ має свою сторінку за одним зразком: хто веде, найближчі події, матеріали за темами. Для прикладу заповнено Дитячий відділ.') +
+  `<section class="page"><div class="wrap">${depGrid()}</div></section>`;
 }
 
 async function deptPage(id) {
   const d = DEPTS.find(x => x.id === id);
   if (!d) return deptsPage();
   if (id !== 'dytiachyi') {
-    app.innerHTML = `<section class="band"><div class="wrap" style="max-width:820px">
-      <a class="back" href="#viddily">← Усі відділи</a>
-      <div style="color:var(--sea)">${depIcon(d.i)}</div><h1>${esc(d.name)}</h1><p>${esc(d.d)}.</p>
-      <p class="note">Сторінка готується. Тут будуть: керівник відділу й контакт, найближчі події, матеріали за темами (як на сторінці <a href="#viddil-dytiachyi">Дитячого відділу</a>), фото з подій (лише з дозволу).</p>
-    </div></section>`;
+    app.innerHTML = pageHead('<a href="#viddily">Відділи</a>', esc(d.name), esc(d.d) + '.') +
+    `<section class="page"><div class="wrap"><div class="two">
+      <div class="card"><span class="ic">${ico(d.i)}</span><h2 style="margin-top:20px">Сторінка готується</h2>
+        <p>Тут будуть: керівник відділу й контакт, найближчі події, матеріали за темами, фото з подій (лише з дозволу).</p>
+        <a class="btn" href="#viddil-dytiachyi">Подивитися зразок — Дитячий відділ</a></div>
+      <div class="card"><h2>Інші відділи</h2>${DEPTS.filter(x => x.id !== id).slice(0, 5).map(x => `<p><a href="#viddil-${x.id}">${esc(x.name)}</a></p>`).join('')}</div>
+    </div></div></section>`;
     return;
   }
   let mats = [];
@@ -215,75 +305,90 @@ async function deptPage(id) {
   const groups = KID_GROUPS.map(g => ({...g, topics: g.topics.filter(t => byTopic[t])})).filter(g => g.topics.length);
   const known = new Set(KID_GROUPS.flatMap(g => g.topics));
   const rest = Object.keys(byTopic).filter(t => !known.has(t));
-  if (rest.length) groups.push({t: 'Інше', topics: rest});
-  app.innerHTML = `
-  <section class="kidshero"><div class="wrap">
-    <div><a class="back" href="#viddily" style="color:inherit">← Усі відділи</a>
+  if (rest.length) groups.push({t: 'Інше', i: 'more', topics: rest});
+  const nFiles = mats.filter(m => m.file).length;
+  app.innerHTML = `<section class="phead dhead"><div class="wrap">
+    <div><div class="crumbs"><a href="#">Головна</a> / <a href="#viddily">Відділи</a></div>
+      <div class="eyebrow">Служіння дітям</div>
       <h1>Дитячий відділ</h1>
-      <p>Матеріали для дитячих суботніх шкіл, свят і зустрічей у громадах Поділля: уроки за віком, сценарії, проповіді для дітей, поради батькам. Усе зібрано з групи дитячих служителів конференції.</p>
-      <div class="figs" style="margin:14px 0 0"><div><b style="color:#9a3b00">${mats.length}</b><span style="color:inherit">матеріалів</span></div><div><b style="color:#9a3b00">${Object.keys(byTopic).length}</b><span style="color:inherit">тем</span></div></div>
-    </div>
-    <svg viewBox="0 0 260 200" aria-hidden="true">
-      <circle cx="130" cy="100" r="92" fill="#fff6dd"/>
-      <path d="M58 150h144l-14-62H72z" fill="#2e8fa6"/><path d="M72 88l58-38 58 38" fill="#e0a21c"/>
-      <circle cx="104" cy="124" r="13" fill="#fff"/><circle cx="156" cy="124" r="13" fill="#fff"/>
-      <path d="M92 150c2-12 6-16 12-16s10 4 12 16M144 150c2-12 6-16 12-16s10 4 12 16" fill="#6a9a3c"/>
-      <path d="M200 40l4 9 10 1-8 6 3 10-9-6-9 6 3-10-8-6 10-1z" fill="#e0a21c"/>
+      <p>Матеріали для дитячих суботніх шкіл, свят і зустрічей у громадах Поділля: уроки за віком, сценарії, проповіді для дітей, поради батькам.</p>
+      <div class="dstats">
+        <div class="stat"><b>${mats.length}</b><span>матеріалів</span></div>
+        <div class="stat"><b>${Object.keys(byTopic).length}</b><span>тем</span></div>
+        <div class="stat"><b>3</b><span>вікові групи</span></div>
+      </div></div>
+    <svg class="art" viewBox="0 0 260 240" aria-hidden="true">
+      <circle cx="130" cy="120" r="110" fill="#e8eefc"/>
+      <rect x="58" y="70" width="144" height="110" rx="16" fill="#fff"/>
+      <path d="M130 84v82M130 84c-14-8-38-10-56-4v82c18-6 42-4 56 4M130 84c14-8 38-10 56-4v82c-18-6-42-4-56 4" fill="none" stroke="#1f4fd1" stroke-width="5" stroke-linejoin="round"/>
+      <circle cx="206" cy="56" r="18" fill="#f6b40e"/><circle cx="52" cy="188" r="12" fill="#14a26b"/>
+      <path d="m214 170 5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z" fill="#f6b40e"/>
     </svg>
   </div></section>
-  <section class="band"><div class="wrap">
-    <div class="ctools"><input id="kq" type="search" placeholder="Пошук матеріалу: назва, тема…" aria-label="Пошук матеріалу"></div>
-    <div class="topicnav" id="kt">${groups.map((g, k) => `<a class="chip" href="#viddil-dytiachyi" data-g="${k}" style="display:inline-flex;align-items:center;text-decoration:none">${esc(g.t)}</a>`).join('')}</div>
-    <div class="groups" id="kg"></div>
+  <div class="topicnav"><div class="wrap"><div class="chips" id="kt">${groups.map((g, k) => `<button class="chip" data-g="${k}">${esc(g.t)}</button>`).join('')}</div></div></div>
+  <section class="page" style="padding-top:20px"><div class="wrap">
+    <div class="tools">${sfield('kq', 'Пошук матеріалу: назва, тема…')}</div>
+    <div id="kg"></div>
     ${mats.length ? '' : '<p class="note">Матеріали ще збираються з Telegram.</p>'}
-    ${mats.some(m => !m.file) ? '<p class="note" style="margin-bottom:20px">У цій попередній версії показано лише перелік матеріалів; самі файли відкриваються в повній версії сайту.</p>' : ''}
-    <p class="note" style="margin-top:24px">Тестова версія: фото й відео з дітьми на сайт не викладено. Перед публікацією матеріали погоджує відділ (авторські права видавців уроків).</p>
+    ${mats.length && nFiles < mats.length ? '<p class="note">У цій версії частина матеріалів показана лише переліком — самі файли ще не викладено.</p>' : ''}
+    <p class="note" style="margin-top:24px">Тестова версія для дитячого відділу: як можуть виглядати матеріали на сайті. Фото й відео з дітьми на сайт не викладено.</p>
   </div></section>`;
   const draw = () => {
     const q = $('#kq').value.trim().toLowerCase();
     $('#kg').innerHTML = groups.map((g, k) => {
       const blocks = g.topics.map(t => {
         const fs = byTopic[t].filter(m => !q || (m.title + ' ' + m.note + ' ' + t).toLowerCase().includes(q)).sort((a, b) => b.date.localeCompare(a.date));
-        return fs.length ? `<div><h3>${esc(t)} <small>${fs.length}</small></h3><div class="files">${fs.map(fileCard).join('')}</div></div>` : '';
+        return fs.length ? `<div class="topic"><h3>${esc(t)} <small>${fs.length}</small></h3><div class="files">${fs.map(fileCard).join('')}</div></div>` : '';
       }).join('');
-      return blocks ? `<div class="group" id="kgrp-${k}"><h2 style="font-size:26px">${esc(g.t)}</h2><div class="groups" style="gap:20px">${blocks}</div></div>` : '';
-    }).join('') || '<p>Нічого не знайдено.</p>';
+      return blocks ? `<div class="group" id="kgrp-${k}"><h2><span class="ic">${ico(g.i)}</span>${esc(g.t)}</h2>${blocks}</div>` : '';
+    }).join('') || '<p class="empty">Нічого не знайдено.</p>';
   };
   $('#kq').addEventListener('input', draw);
-  $('#kt').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; e.preventDefault(); document.getElementById('kgrp-' + b.dataset.g)?.scrollIntoView({behavior: 'smooth'}); });
+  $('#kt').addEventListener('click', e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    document.querySelectorAll('#kt .chip').forEach(x => x.classList.toggle('on', x === b));
+    document.getElementById('kgrp-' + b.dataset.g)?.scrollIntoView({behavior: 'smooth'});
+  });
   draw();
 }
-const EXTN = {pdf:'PDF', doc:'DOC', docx:'DOC', rtf:'RTF', ppt:'PPT', pptx:'PPT'};
-const fileCard = m => `<${m.file ? 'a' : 'div'} class="file"${m.file ? ` href="${esc(m.file)}" target="_blank" rel="noopener"` : ''}>
+const EXTN = {pdf:'PDF', doc:'DOC', docx:'DOCX', rtf:'RTF', ppt:'PPT', pptx:'PPTX'};
+const fileCard = m => {
+  const tag = m.file ? 'a' : 'div';
+  return `<${tag} class="file"${m.file ? ` href="${esc(m.file)}" target="_blank" rel="noopener"` : ''}>
   <span class="ext ${esc(m.ext)}">${EXTN[m.ext] || esc(m.ext.toUpperCase())}</span>
-  <span><b>${esc(m.title)}</b><span>${fmtDate(m.date)} · ${size(m.size)}</span>${m.note && m.note !== m.title ? `<small>${esc(m.note)}</small>` : ''}</span></${m.file ? 'a' : 'div'}>`;
+  <span class="ft"><b>${esc(m.title)}</b><span class="fm">${fmtDate(m.date)} · ${size(m.size)}</span>${m.note && m.note !== m.title ? `<small>${esc(m.note)}</small>` : ''}</span>
+  ${m.file ? `<span class="dl">${ico('download')}</span>` : ''}</${tag}>`;
+};
 
 /* ---------- про нас, контакти ---------- */
+const initials = s => s.split(' ').slice(0, 2).map(w => w[0]).join('');
 function about() {
-  app.innerHTML = `<section class="band"><div class="wrap two">
-    <div><h2>Про конференцію</h2>
-      <p>Подільська конференція — одна з восьми конференцій Українського уніону Церкви адвентистів сьомого дня. Вона об'єднує громади Вінницької, Житомирської й Хмельницької областей.</p>
-      <div class="figs" style="color:var(--sea)"><div><b style="color:var(--sea)">1981</b><span style="color:var(--mute)">рік заснування</span></div><div><b style="color:var(--sea)">96</b><span style="color:var(--mute)">церков</span></div><div><b style="color:var(--sea)">4 336</b><span style="color:var(--mute)">членів</span></div></div>
+  const people = [['Зайцев Олександр Анатолійович', 'Президент'], ['Ватаман Павло Юрійович', 'Секретар'], ['Шопський Віталій Григорович', 'Скарбник']];
+  app.innerHTML = pageHead('Про нас', 'Про конференцію', 'Подільська конференція — одна з конференцій Українського уніону Церкви адвентистів сьомого дня. Вона об\'єднує громади Вінницької, Житомирської й Хмельницької областей.') +
+  `<section class="page"><div class="wrap two">
+    <div class="card"><div class="eyebrow">Коротко</div><h2>Конференція в цифрах</h2>
+      <div class="minis"><div><b>1981</b><span>рік заснування</span></div><div><b>96</b><span>церков</span></div><div><b>4 336</b><span>членів</span></div></div>
       <p>Детальніше про віровчення церкви — на сайті уніону: <a href="https://adventist.ua/">adventist.ua</a>.</p>
       <p class="note">Цифри — зі сторінки конференції на сайті Українського уніону (adventist.ua/structure/podilsky).</p>
     </div>
-    <div><h2>Керівництво</h2><div class="people">
-      <div><b>Зайцев Олександр Анатолійович</b><span>Президент</span></div>
-      <div><b>Ватаман Павло Юрійович</b><span>Секретар</span></div>
-      <div><b>Шопський Віталій Григорович</b><span>Скарбник</span></div>
+    <div class="card"><div class="eyebrow">Керівництво</div><h2>Адміністрація</h2><div class="people">
+      ${people.map(([n, r]) => `<div class="person"><span class="av">${initials(n)}</span><span><b>${n}</b><span>${r}</span></span></div>`).join('')}
     </div></div>
   </div></section>`;
 }
 function contacts() {
-  app.innerHTML = `<section class="band"><div class="wrap two">
-    <div><h2>Контакти</h2>
-      <p><b>Адреса офісу</b><br>м. Вінниця, вул. Келецька, 50А</p>
-      <p><b>Телефони</b><br><a href="tel:+380933921730">+380 93 392 17 30</a><br><a href="tel:+380970088327">+380 97 008 83 27</a></p>
-      <p><b>Пошта</b><br><a href="mailto:pk@adventist.ua">pk@adventist.ua</a></p>
-      <p><b>Новини</b><br><a href="https://t.me/novyny_podilla">Telegram «Новини Поділля»</a></p>
-    </div>
-    <div><h2>Пожертви</h2><p>Десятину й пожертви можна передати через свою громаду або на сторінці Українського уніону: <a href="https://adventist.ua/donate/">adventist.ua/donate</a>.</p>
-      <p class="note">Реквізити конференції додамо після погодження зі скарбником.</p></div>
+  app.innerHTML = pageHead('Контакти', 'Контакти', 'Офіс Подільської конференції у Вінниці.') +
+  `<section class="page"><div class="wrap two">
+    <div class="card"><div class="clines">
+      <div class="cline"><span class="ic">${ico('pin')}</span><span><b>Адреса офісу</b>м. Вінниця, вул. Келецька, 50А</span></div>
+      <div class="cline"><span class="ic y">${ico('phone')}</span><span><b>Телефони</b><a href="tel:+380933921730">+380 93 392 17 30</a><br><a href="tel:+380970088327">+380 97 008 83 27</a></span></div>
+      <div class="cline"><span class="ic g">${ico('mail')}</span><span><b>Пошта</b><a href="mailto:pk@adventist.ua">pk@adventist.ua</a></span></div>
+      <div class="cline"><span class="ic">${ico('send')}</span><span><b>Новини</b><a href="https://t.me/novyny_podilla">Telegram «Новини Поділля»</a></span></div>
+    </div></div>
+    <div class="card"><span class="ic y">${ico('heart')}</span><h2 style="margin-top:20px">Пожертви</h2>
+      <p>Десятину й пожертви можна передати через свою громаду або на сторінці Українського уніону.</p>
+      <a class="btn" href="https://adventist.ua/donate/">Пожертвувати</a>
+      <p class="note" style="margin-top:22px">Реквізити конференції додамо після погодження зі скарбником.</p></div>
   </div></section>`;
 }
 
@@ -291,8 +396,9 @@ function contacts() {
 async function route() {
   const h = location.hash.slice(1);
   Object.values(maps).forEach(x => x.m.remove()); maps = {};
-  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', h && (a.hash.slice(1) === h || h.startsWith(a.hash.slice(1, 7)))));
-  $('#nav').classList.remove('open');
+  const sect = h.startsWith('novyna') ? 'novyny' : h.startsWith('viddil') ? 'viddily' : h;
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.hash.slice(1) === sect));
+  $('#nav').classList.remove('open'); $('#burger').setAttribute('aria-expanded', 'false');
   try {
     if (!h) await home();
     else if (h === 'novyny') await newsList();
@@ -304,7 +410,7 @@ async function route() {
     else if (h === 'kontakty') contacts();
     else await home();
   } catch (e) {
-    app.innerHTML = `<div class="wrap loading">Не вдалося завантажити дані (${esc(e.message)}). Якщо ви відкрили файл просто з диска — запустіть локальний сервер (див. README).</div>`;
+    app.innerHTML = `<p class="loading">Не вдалося завантажити дані (${esc(e.message)}). Якщо ви відкрили файл просто з диска — запустіть локальний сервер (див. README).</p>`;
   }
   scrollTo(0, 0);
 }
