@@ -1,6 +1,6 @@
 /* Сайт Подільської конференції — тестова версія. Звичайний JS без збирання.
    Дані: data/news.json (новини з Telegram), data/churches.json (громади), data/oblasti.geojson (межі областей),
-   data/dytiachyi.json (матеріали дитячого відділу). Маршрути — через #назва. */
+   data/dytiachyi.json (матеріали дитячого відділу), data/istoriia.json (архів історії). Маршрути — через #назва. */
 {
 const $ = s => document.querySelector(s);
 const app = $('#app');
@@ -392,6 +392,131 @@ function contacts() {
   </div></section>`;
 }
 
+/* ---------- історія церкви на Поділлі (архів групи Facebook) ---------- */
+const decLabel = d => d < 1900 ? 'До 1900' : d + '-ті';
+async function historyPage() {
+  const D = await load('istoriia.json'), M = D.meta, all = D.items;
+  const st = {view: 'all', q: '', f: null, n: 24};   // f = {k:'places'|'topics'|'names'|'decs', v}
+  const count = k => { const c = {}; all.forEach(x => x[k].forEach(v => c[v] = (c[v] || 0) + 1)); return c; };
+  const C = {places: count('places'), topics: count('topics'), names: count('names'), decs: count('decs')};
+  const VIEWS = [['all', 'Усі', all.length], ['map', 'Карта', M.withPlace], ['places', 'Громади й села', Object.keys(C.places).length],
+    ['topics', 'Події', Object.keys(C.topics).length], ['names', 'Прізвища', Object.keys(C.names).length], ['decs', 'Роки', M.withYear],
+    ['noplace', 'Без місця', all.length - M.withPlace], ['nocap', 'Без підпису', M.noCap]];
+  app.innerHTML = pageHead('Історія', 'Історія церкви на Поділлі',
+    'Світлини й документи з групи «Архів Подільської конференції Церкви АСД» у Facebook: громади, весілля й хрещення, служителі, роки гонінь. Шукайте за містом чи селом, подією, прізвищем або десятиліттям.') +
+  `<section class="page"><div class="wrap">
+    <div class="hstats">
+      <div class="stat"><b>${M.shown}</b><span>дописів на сторінці</span></div>
+      <div class="stat"><b>${Object.keys(D.places).length}</b><span>міст і сіл на карті</span></div>
+      <div class="stat"><b>${Object.keys(C.names).length}</b><span>прізвищ у підписах</span></div>
+      <div class="stat"><b>${M.withYear}</b><span>дописів з роком</span></div>
+    </div>
+    <div class="tools">${sfield('hq', 'Пошук: місто, прізвище, подія, рік…')}</div>
+    <div class="chips hviews" id="hv"></div>
+    <div id="hpanel"></div>
+    <div id="hact"></div>
+    <div class="hgrid" id="hg"></div>
+    <div class="hmore" id="hm"></div>
+    <div class="note hsrc">
+      <b>Звідки це.</b> Усі світлини й підписи — з відкритої групи <a href="${M.group}" target="_blank" rel="noopener">«Архів Подільської Конференції Церкви АСД»</a> (адміністратор — Олександр Зайцев). Зібрано ${fmtDate(M.collected)}: ${M.total} дописів за 2018–2026 роки.
+      Місто, подію, рік і прізвище взято лише з тексту підпису; людей на фото ніхто не впізнавав. «Дата допису» — коли світлину виклали в групу, а не коли її зроблено.
+      Поки що не показано ${M.aside} дописів (${M.kidsImg} світлин), де є діти, — їх відкладено до окремого рішення. Довгі тексти скорочено: повністю — в оригіналі. Коментарі учасників групи на сайт не беремо.
+      Знаєте, хто на світлині чи де це? Напишіть у коментарях до допису в групі.
+    </div>
+  </div></section>
+  <div class="lbox" id="lb" hidden><button class="lx" aria-label="Закрити">×</button><button class="lp" aria-label="Попереднє">‹</button><img alt=""><button class="ln" aria-label="Наступне">›</button><div class="lc"></div></div>`;
+  const fname = f => f.k === 'decs' ? decLabel(+f.v) : f.v;
+  const filtered = () => {
+    const q = st.q.toLowerCase();
+    return all.filter(x => {
+      if (st.view === 'noplace' && x.places.length) return false;
+      if (st.view === 'nocap' && x.cap) return false;
+      if (st.view === 'map' && !x.places.length) return false;
+      if (st.view === 'decs' && !x.decs.length && !st.f) return false;
+      if (st.f && !x[st.f.k].map(String).includes(String(st.f.v))) return false;
+      if (q && !(x.cap + ' ' + x.places.join(' ') + ' ' + x.names.join(' ') + ' ' + x.topics.join(' ') + ' ' + x.years.join(' ')).toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => st.view === 'decs' ? (a.years[0] || a.decs[0]) - (b.years[0] || b.decs[0]) : b.date.localeCompare(a.date));
+  };
+  const card = (x, i) => {
+    const t = x.cap ? esc(x.cap).replace(/\n/g, '<br>') : '<span class="nocap">Без підпису — можливо, хтось упізнає?</span>';
+    const tags = [...x.places.map(p => ['places', p]), ...x.decs.map(d => ['decs', d]), ...x.topics.map(p => ['topics', p])]
+      .map(([k, v]) => `<button class="htag t-${k}" data-k="${k}" data-v="${esc(v)}">${esc(k === 'decs' ? decLabel(v) : v)}</button>`).join('');
+    return `<article class="hcard">
+      ${x.imgs.length ? `<button class="hph" data-i="${i}" aria-label="Відкрити світлину"><img loading="lazy" src="istoriia/mini/${x.imgs[0]}" alt="${esc((x.cap || 'Архівна світлина').slice(0, 120))}">${x.imgs.length > 1 ? `<span class="hn">${ico('layers')} ${x.imgs.length}</span>` : ''}</button>` : `<div class="hph none">${ico('bookopen')}<span>${x.more === 'video' ? 'Відео — в оригіналі' : 'Світлина в оригіналі'}</span></div>`}
+      <div class="hin"><p class="htxt">${t}${x.cut ? ' <i>(скорочено)</i>' : ''}</p>
+        ${x.names.length ? `<p class="hnames">${x.names.map(n => `<button class="htag t-names" data-k="names" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</p>` : ''}
+        <div class="htags">${tags}</div>
+        <div class="hmeta"><span>${ico('calendar')} Допис від ${fmtDate(x.date)}${x.author ? ' · ' + esc(x.author) : ''}</span><a href="${x.url}" target="_blank" rel="noopener">У групі ${ico('arrow')}</a></div>
+        ${x.hid ? `<p class="hhid">Ще ${x.hid} світл. з дітьми не показано</p>` : ''}
+      </div></article>`;
+  };
+  let list = [];
+  const grid = () => {
+    list = filtered();
+    $('#hact').innerHTML = `<p class="hcount">${st.f ? `<button class="chip on" id="hx">${esc(fname(st.f))} ✕</button> ` : ''}Знайдено: <b>${list.length}</b></p>`;
+    $('#hx')?.addEventListener('click', () => { st.f = null; st.n = 24; render(); });
+    $('#hg').innerHTML = list.slice(0, st.n).map(card).join('') || '<p class="empty">Нічого не знайдено. Спробуйте інше слово.</p>';
+    $('#hm').innerHTML = list.length > st.n ? `<button class="btn" id="hmb">Показати ще (${list.length - st.n})</button>` : '';
+    $('#hmb')?.addEventListener('click', () => { st.n += 24; grid(); });
+  };
+  const facet = k => {
+    const e = Object.entries(C[k]);
+    e.sort(k === 'decs' ? (a, b) => a[0] - b[0] : k === 'names' ? (a, b) => a[0].localeCompare(b[0], 'uk') : (a, b) => b[1] - a[1]);
+    return `<div class="hfacet${k === 'names' ? ' abc' : ''}">${e.map(([v, n]) => `<button class="chip${st.f && st.f.k === k && String(st.f.v) === v ? ' on' : ''}" data-k="${k}" data-v="${esc(v)}">${esc(k === 'decs' ? decLabel(+v) : v)}<i>${n}</i></button>`).join('')}</div>`;
+  };
+  const panel = async () => {
+    Object.values(maps).forEach(x => x.m.remove()); maps = {};
+    const v = st.view, P = $('#hpanel');
+    if (v === 'map') {
+      P.innerHTML = `<div class="hmapw"><div id="hmap" role="region" aria-label="Карта історії"></div><p class="note">Розмір кружечка — скільки дописів про це місце. Натисніть кружечок, щоб побачити дописи.</p></div>`;
+      if (!window.L) { P.innerHTML = '<p class="empty">Карта не завантажилась.</p>'; return; }
+      const geo = await load('oblasti.geojson');
+      const m = L.map('hmap', {scrollWheelZoom: false, zoomSnap: .25});
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '© OpenStreetMap'}).addTo(m);
+      const shape = L.geoJSON(geo, {style: f => { const o = Object.values(OBL).find(z => z.g === f.properties.name); return {color: o.c, weight: 2, fillColor: o.c, fillOpacity: .05}; }}).addTo(m);
+      const pts = Object.values(D.places).map(p => [p.lat, p.lng]);
+      m.fitBounds(L.latLngBounds(pts).extend(shape.getBounds()), {padding: [14, 14]});
+      Object.entries(D.places).forEach(([name, p]) => {
+        const n = C.places[name] || 0;
+        L.circleMarker([p.lat, p.lng], {radius: Math.min(26, 6 + Math.sqrt(n) * 3.2), color: '#fff', weight: 2, fillColor: '#b4531f', fillOpacity: .85})
+          .addTo(m).bindTooltip(`${name}: ${n}`).on('click', () => { st.f = {k: 'places', v: name}; st.n = 24; grid(); $('#hact').scrollIntoView({behavior: 'smooth'}); });
+      });
+      maps.hmap = {m, marks: {}};
+      const fit = () => { m.invalidateSize(); m.fitBounds(L.latLngBounds(pts).extend(shape.getBounds()), {padding: [14, 14]}); };
+      fit(); setTimeout(fit, 300);
+    } else if (['places', 'topics', 'names', 'decs'].includes(v)) {
+      P.innerHTML = `<p class="hhint">${{places: 'Виберіть місто чи село:', topics: 'Виберіть подію:', names: 'Прізвища, які прямо названо в підписах адміністратора групи:', decs: 'Виберіть десятиліття (з підпису до світлини):'}[v]}</p>` + facet(v);
+    } else P.innerHTML = v === 'noplace' ? '<p class="hhint">Дописи, де в підписі не названо місто чи село. Можливо, ви знаєте, де це?</p>' : v === 'nocap' ? '<p class="hhint">Світлини без підпису. Якщо впізнаєте подію чи місце — напишіть у групі.</p>' : '';
+  };
+  const render = async () => {
+    $('#hv').innerHTML = VIEWS.map(([k, t, n]) => `<button class="chip${st.view === k ? ' on' : ''}" data-v="${k}">${t}<i>${n}</i></button>`).join('');
+    await panel(); grid();
+  };
+  $('#hv').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; st.view = b.dataset.v; st.f = null; st.n = 24; render(); });
+  $('#hpanel').addEventListener('click', e => { const b = e.target.closest('.chip[data-k]'); if (!b) return;
+    st.f = st.f && st.f.v === b.dataset.v ? null : {k: b.dataset.k, v: b.dataset.v}; st.n = 24;
+    $('#hpanel').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', st.f && c.dataset.v === st.f.v)); grid(); });
+  $('#hg').addEventListener('click', e => {
+    const t = e.target.closest('.htag');
+    if (t) { st.f = {k: t.dataset.k, v: t.dataset.v}; st.n = 24; grid(); $('#hact').scrollIntoView({behavior: 'smooth'}); return; }
+    const ph = e.target.closest('.hph[data-i]'); if (ph) open(list[+ph.dataset.i], 0);
+  });
+  let q; $('#hq').addEventListener('input', e => { clearTimeout(q); q = setTimeout(() => { st.q = e.target.value.trim(); st.n = 24; grid(); }, 200); });
+  // перегляд світлин
+  const lb = $('#lb'); let cur, k = 0;
+  const show = () => { lb.querySelector('img').src = 'istoriia/foto/' + cur.imgs[k]; lb.querySelector('.lc').innerHTML = `${esc(cur.cap || 'Без підпису').slice(0, 300)}<br><small>${k + 1} з ${cur.imgs.length} · <a href="${cur.url}" target="_blank" rel="noopener">відкрити в групі</a></small>`;
+    lb.querySelector('.lp').hidden = lb.querySelector('.ln').hidden = cur.imgs.length < 2; };
+  const open = (x, j) => { cur = x; k = j; show(); lb.hidden = false; document.body.style.overflow = 'hidden'; };
+  const close = () => { lb.hidden = true; document.body.style.overflow = ''; };
+  lb.addEventListener('click', e => { if (e.target === lb || e.target.closest('.lx')) close();
+    else if (e.target.closest('.lp')) { k = (k - 1 + cur.imgs.length) % cur.imgs.length; show(); }
+    else if (e.target.closest('.ln')) { k = (k + 1) % cur.imgs.length; show(); } });
+  addEventListener('keydown', function kd(e) { if (!document.body.contains(lb)) return removeEventListener('keydown', kd); if (lb.hidden) return;
+    if (e.key === 'Escape') close(); if (e.key === 'ArrowRight' && cur.imgs.length > 1) { k = (k + 1) % cur.imgs.length; show(); } if (e.key === 'ArrowLeft' && cur.imgs.length > 1) { k = (k - 1 + cur.imgs.length) % cur.imgs.length; show(); } });
+  render();
+}
+
 /* ---------- маршрути ---------- */
 async function route() {
   const h = location.hash.slice(1);
@@ -406,6 +531,7 @@ async function route() {
     else if (h === 'tserkvy') await churchesPage();
     else if (h === 'viddily') deptsPage();
     else if (h.startsWith('viddil-')) await deptPage(h.slice(7));
+    else if (h === 'istoriia') await historyPage();
     else if (h === 'pro') about();
     else if (h === 'kontakty') contacts();
     else await home();

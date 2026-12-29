@@ -366,3 +366,56 @@ a.file:hover .dl{background:var(--pri);color:#fff}
   .minis div{padding:12px}
   .minis b{font-size:22px}
 }
+
+/* ---------- історія ---------- */
+.hstats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:30px}
+.hstats .stat{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px}
+.hstats .stat b{display:block;font:800 30px var(--head);color:var(--ink)}
+.hstats .stat span{font-size:14px;color:var(--mute)}
+.hviews{margin:-10px 0 24px}
+.hhint{margin:0 0 12px;color:var(--ink);font-weight:600}
+.hfacet{display:flex;flex-wrap:wrap;gap:8px;max-height:300px;overflow:auto;padding:4px;margin-bottom:22px}
+.hfacet .chip{padding:7px 13px;font-size:14px}
+.hmapw{margin-bottom:24px}
+#hmap{height:560px;border-radius:var(--r);box-shadow:var(--sh);z-index:1;margin-bottom:10px}
+.hcount{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px;color:var(--mute)}
+.hcount b{color:var(--ink)}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:22px}
+.hcard{background:#fff;border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;display:flex;flex-direction:column}
+.hph{position:relative;display:block;width:100%;aspect-ratio:4/3;border:0;padding:0;background:#efe9df;cursor:zoom-in;overflow:hidden}
+.hph img{width:100%;height:100%;object-fit:cover;filter:sepia(.08);transition:transform .4s}
+.hph:hover img{transform:scale(1.04)}
+.hph .hn{position:absolute;right:10px;bottom:10px;background:rgba(15,28,63,.75);color:#fff;border-radius:99px;padding:3px 10px;font:600 13px var(--body);display:flex;gap:5px;align-items:center}
+.hph .hn svg{width:15px;height:15px}
+.hph.none{cursor:default;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mute);font-size:14px;background:var(--soft)}
+.hph.none svg{width:34px;height:34px}
+.hin{padding:16px 18px 18px;display:flex;flex-direction:column;flex:1}
+.htxt{margin:0 0 10px;color:var(--ink);font-size:15.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+.htxt i{color:var(--mute);font-size:13px}
+.nocap{color:var(--mute);font-style:italic}
+.hnames,.htags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.htag{border:0;border-radius:8px;padding:3px 9px;font:600 12.5px var(--body);cursor:pointer;background:var(--soft);color:var(--text)}
+.htag.t-places{background:#fde9dc;color:#9a4316}
+.htag.t-decs{background:var(--acc-l);color:#8a5d00}
+.htag.t-topics{background:var(--pri-l);color:var(--pri-d)}
+.htag.t-names{background:#e3f5ec;color:#0d7a50}
+.htag:hover{filter:brightness(.95)}
+.hmeta{margin-top:auto;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mute);align-items:center}
+.hmeta span{display:flex;gap:6px;align-items:center}
+.hmeta svg{width:15px;height:15px;flex:none}
+.hmeta a{white-space:nowrap;font-weight:600;display:flex;gap:4px;align-items:center}
+.hhid{margin:8px 0 0;font-size:12.5px;color:var(--mute)}
+.hmore{text-align:center;margin:30px 0}
+.hsrc{margin-top:40px;line-height:1.7}
+.lbox{position:fixed;inset:0;z-index:1000;background:rgba(8,12,24,.92);display:flex;align-items:center;justify-content:center;padding:50px 60px 110px}
+.lbox[hidden]{display:none}
+.lbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px}
+.lbox button{position:absolute;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:30px;width:52px;height:52px;border-radius:50%;cursor:pointer}
+.lbox button[hidden]{display:none}
+.lx{top:14px;right:14px}.lp{left:12px;top:50%;transform:translateY(-50%)}.ln{right:12px;top:50%;transform:translateY(-50%)}
+.lc{position:absolute;left:0;right:0;bottom:0;padding:14px 20px 18px;color:#fff;font-size:14.5px;text-align:center;max-height:110px;overflow:auto}
+.lc a{color:#9fc0ff}
+@media (max-width:960px){.hstats{grid-template-columns:repeat(2,1fr)} #hmap{height:440px}}
+@media (max-width:640px){.hstats .stat b{font-size:24px} .hgrid{grid-template-columns:1fr} .hviews{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px} .hviews .chip{flex:none} .lbox{padding:60px 8px 120px} .lp,.ln{top:auto!important;bottom:120px;transform:none!important} #hmap{height:380px}}
+
+nav a{white-space:nowrap}
