@@ -124,7 +124,7 @@ pub, aside, kids_img = [], [], 0
 for p in posts:
     cap = '' if JUNK.search(p['cap']) else tidy(p['cap'])
     fl = files.get(p['id'], [])
-    ok = [fn for fn, f in fl if not f]
+    ok = [fn for fn, f in fl if f != 'main']   # 29.12: користувач дозволив групові фото (діти поруч); переважно діти — не показуємо
     hid = len(fl) - len(ok); kids_img += hid
     if fl and not ok:
         aside.append({'id': p['id'], 'url': G + p['id'] + '/', 'date': p['date'], 'cap': cap, 'photos': len(fl),
