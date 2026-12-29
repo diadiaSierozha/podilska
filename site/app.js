@@ -394,9 +394,10 @@ function contacts() {
 
 /* ---------- історія церкви на Поділлі (архів групи Facebook) ---------- */
 const decLabel = d => d < 1900 ? 'До 1900' : d + '-ті';
+const TYPES = {photo: '📷 Фото', doc: '📄 Документи', text: '📝 Текст', video: '🎬 Відео'};
 async function historyPage() {
   const D = await load('istoriia.json'), M = D.meta, all = D.items;
-  const st = {view: 'all', q: '', f: null, n: 24};   // f = {k:'places'|'topics'|'names'|'decs', v}
+  const st = {view: 'all', q: '', f: null, n: 24, sort: 'new', type: ''};   // f = {k:'places'|'topics'|'names'|'decs', v}
   const count = k => { const c = {}; all.forEach(x => x[k].forEach(v => c[v] = (c[v] || 0) + 1)); return c; };
   const C = {places: count('places'), topics: count('topics'), names: count('names'), decs: count('decs')};
   const VIEWS = [['all', 'Усі', all.length], ['map', 'Карта', M.withPlace], ['places', 'Громади й села', Object.keys(C.places).length],
@@ -405,13 +406,16 @@ async function historyPage() {
   app.innerHTML = pageHead('Історія', 'Історія церкви на Поділлі',
     'Світлини й документи з групи «Архів Подільської конференції Церкви АСД» у Facebook: громади, весілля й хрещення, служителі, роки гонінь. Шукайте за містом чи селом, подією, прізвищем або десятиліттям.') +
   `<section class="page"><div class="wrap">
+    <div class="hauthor">${ico('bookopen')}<span>Матеріали архіву зібрав і опублікував <b>Олександр Зайцев</b> — автор і адміністратор групи <a href="${M.group}" target="_blank" rel="noopener">«Архів Подільської Конференції Церкви АСД»</a> (з ${fmtDate(M.first)}).</span></div>
     <div class="hstats">
-      <div class="stat"><b>${M.shown}</b><span>дописів на сторінці</span></div>
-      <div class="stat"><b>${Object.keys(D.places).length}</b><span>міст і сіл на карті</span></div>
-      <div class="stat"><b>${Object.keys(C.names).length}</b><span>прізвищ у підписах</span></div>
-      <div class="stat"><b>${M.withYear}</b><span>дописів з роком</span></div>
+      <div class="stat"><b>${M.total}</b><span>дописів зібрано, ${M.shown} показано</span></div>
+      <div class="stat"><b>${M.photosAll}</b><span>світлин і документів, ${M.photosShown} на сторінці</span></div>
+      <div class="stat"><b>${Object.keys(D.places).length}</b><span>громад, міст і сіл на карті</span></div>
+      <div class="stat"><b>${M.yearMin}–${M.yearMax}</b><span>роки в підписах</span></div>
     </div>
-    <div class="tools">${sfield('hq', 'Пошук: місто, прізвище, подія, рік…')}</div>
+    <div class="tools">${sfield('hq', 'Пошук: місто, прізвище, подія, рік…')}
+      <label class="hsel">Порядок <select id="hs"><option value="new">Спершу нові дописи</option><option value="old">Спершу старі дописи</option><option value="year">За роком знімка</option></select></label></div>
+    <div class="chips htypes" id="ht"></div>
     <div class="chips hviews" id="hv"></div>
     <div id="hpanel"></div>
     <div id="hact"></div>
@@ -420,7 +424,8 @@ async function historyPage() {
     <div class="note hsrc">
       <b>Звідки це.</b> Усі світлини й підписи — з відкритої групи <a href="${M.group}" target="_blank" rel="noopener">«Архів Подільської Конференції Церкви АСД»</a> (адміністратор — Олександр Зайцев). Зібрано ${fmtDate(M.collected)}: ${M.total} дописів за 2018–2026 роки.
       Місто, подію, рік і прізвище взято лише з тексту підпису; людей на фото ніхто не впізнавав. «Дата допису» — коли світлину виклали в групу, а не коли її зроблено.
-      Поки що не показано ${M.aside} дописів (${M.kidsImg} світлин), де є діти, — їх відкладено до окремого рішення. Довгі тексти скорочено: повністю — в оригіналі. Коментарі учасників групи на сайт не беремо.
+      Зібрано все, що є в групі: ${M.total} дописів, ${M.photosAll} світлин (вкладка «Медиафайлы» — ${M.mediaTab}), ${M.videos} відео (дивляться в оригіналі); вкладки «Альбомы» й «Файлы» порожні. Тексти дописів — повні.
+      Поки що не показано ${M.kidsImg} світлин, де є діти (через це повністю приховано ${M.aside} дописів), — їх відкладено до окремого рішення. Коментарі учасників групи на сайт не беремо.
       Знаєте, хто на світлині чи де це? Напишіть у коментарях до допису в групі.
     </div>
   </div></section>
@@ -433,20 +438,21 @@ async function historyPage() {
       if (st.view === 'nocap' && x.cap) return false;
       if (st.view === 'map' && !x.places.length) return false;
       if (st.view === 'decs' && !x.decs.length && !st.f) return false;
+      if (st.type && x.type !== st.type) return false;
       if (st.f && !x[st.f.k].map(String).includes(String(st.f.v))) return false;
       if (q && !(x.cap + ' ' + x.places.join(' ') + ' ' + x.names.join(' ') + ' ' + x.topics.join(' ') + ' ' + x.years.join(' ')).toLowerCase().includes(q)) return false;
       return true;
-    }).sort((a, b) => st.view === 'decs' ? (a.years[0] || a.decs[0]) - (b.years[0] || b.decs[0]) : b.date.localeCompare(a.date));
+    }).sort((a, b) => (st.sort === 'year' || st.view === 'decs') ? ((a.years[0] || a.decs[0] || 9999) - (b.years[0] || b.decs[0] || 9999)) : st.sort === 'old' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
   };
   const card = (x, i) => {
     const t = x.cap ? esc(x.cap).replace(/\n/g, '<br>') : '<span class="nocap">Без підпису — можливо, хтось упізнає?</span>';
     const tags = [...x.places.map(p => ['places', p]), ...x.decs.map(d => ['decs', d]), ...x.topics.map(p => ['topics', p])]
       .map(([k, v]) => `<button class="htag t-${k}" data-k="${k}" data-v="${esc(v)}">${esc(k === 'decs' ? decLabel(v) : v)}</button>`).join('');
     return `<article class="hcard">
-      ${x.imgs.length ? `<button class="hph" data-i="${i}" aria-label="Відкрити світлину"><img loading="lazy" src="istoriia/mini/${x.imgs[0]}" alt="${esc((x.cap || 'Архівна світлина').slice(0, 120))}">${x.imgs.length > 1 ? `<span class="hn">${ico('layers')} ${x.imgs.length}</span>` : ''}</button>` : `<div class="hph none">${ico('bookopen')}<span>${x.more === 'video' ? 'Відео — в оригіналі' : 'Світлина в оригіналі'}</span></div>`}
+      ${x.imgs.length ? `<button class="hph" data-i="${i}" aria-label="Відкрити світлину"><img loading="lazy" src="istoriia/mini/${x.imgs[0]}" alt="${esc((x.cap || 'Архівна світлина').slice(0, 120))}">${x.imgs.length > 1 ? `<span class="hn">${ico('layers')} ${x.imgs.length}</span>` : ''}</button>` : `${x.video ? `<a class="hph none vid" href="${x.video}" target="_blank" rel="noopener"><span class="play">▶</span><span>Дивитися відео у Facebook</span></a>` : `<div class="hph none">${ico('bookopen')}<span>Текстовий допис</span></div>`}`}
       <div class="hin"><p class="htxt">${t}${x.cut ? ' <i>(скорочено)</i>' : ''}</p>
         ${x.names.length ? `<p class="hnames">${x.names.map(n => `<button class="htag t-names" data-k="names" data-v="${esc(n)}">${esc(n)}</button>`).join('')}</p>` : ''}
-        <div class="htags">${tags}</div>
+        <div class="htags"><span class="htype">${TYPES[x.type]}</span>${tags}</div>
         <div class="hmeta"><span>${ico('calendar')} Допис від ${fmtDate(x.date)}${x.author ? ' · ' + esc(x.author) : ''}</span><a href="${x.url}" target="_blank" rel="noopener">У групі ${ico('arrow')}</a></div>
         ${x.hid ? `<p class="hhid">Ще ${x.hid} світл. з дітьми не показано</p>` : ''}
       </div></article>`;
@@ -489,6 +495,12 @@ async function historyPage() {
       P.innerHTML = `<p class="hhint">${{places: 'Виберіть місто чи село:', topics: 'Виберіть подію:', names: 'Прізвища, які прямо названо в підписах адміністратора групи:', decs: 'Виберіть десятиліття (з підпису до світлини):'}[v]}</p>` + facet(v);
     } else P.innerHTML = v === 'noplace' ? '<p class="hhint">Дописи, де в підписі не названо місто чи село. Можливо, ви знаєте, де це?</p>' : v === 'nocap' ? '<p class="hhint">Світлини без підпису. Якщо впізнаєте подію чи місце — напишіть у групі.</p>' : '';
   };
+  const TC = all.reduce((a, x) => (a[x.type] = (a[x.type] || 0) + 1, a), {});
+  const types = () => $('#ht').innerHTML = [['', 'Усі типи', all.length], ...Object.entries(TYPES).map(([k, t]) => [k, t, TC[k] || 0])].filter(x => x[2])
+    .map(([k, t, n]) => `<button class="chip${st.type === k ? ' on' : ''}" data-t="${k}">${t}<i>${n}</i></button>`).join('');
+  $('#ht').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; st.type = b.dataset.t; st.n = 24; types(); grid(); });
+  $('#hs').addEventListener('change', e => { st.sort = e.target.value; st.n = 24; grid(); });
+  types();
   const render = async () => {
     $('#hv').innerHTML = VIEWS.map(([k, t, n]) => `<button class="chip${st.view === k ? ' on' : ''}" data-v="${k}">${t}<i>${n}</i></button>`).join('');
     await panel(); grid();

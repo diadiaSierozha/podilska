@@ -419,3 +419,13 @@ a.file:hover .dl{background:var(--pri);color:#fff}
 @media (max-width:640px){.hstats .stat b{font-size:24px} .hgrid{grid-template-columns:1fr} .hviews{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px} .hviews .chip{flex:none} .lbox{padding:60px 8px 120px} .lp,.ln{top:auto!important;bottom:120px;transform:none!important} #hmap{height:380px}}
 
 nav a{white-space:nowrap}
+
+.hauthor{display:flex;gap:14px;align-items:center;background:var(--acc-l);border-radius:var(--r);padding:16px 20px;margin-bottom:22px;color:var(--ink);font-size:15.5px}
+.hauthor svg{width:28px;height:28px;flex:none;color:#8a5d00}
+.hsel{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink);font-size:14.5px}
+.hsel select{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;background:#fff;color:var(--ink)}
+.htypes{margin:-14px 0 14px}
+.htype{font-size:12.5px;color:var(--mute);padding:3px 4px}
+.hph.vid{background:#0f1c3f;color:#fff;text-decoration:none}
+.hph.vid .play{font-size:40px;width:74px;height:74px;border-radius:50%;background:rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center}
+@media (max-width:640px){.htypes{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}.htypes .chip{flex:none}.hsel{width:100%}.hsel select{flex:1}}

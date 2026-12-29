@@ -8,15 +8,22 @@ A = os.path.join(R, 'dani', 'arkhiv')
 G = 'https://www.facebook.com/groups/241261609760607/posts/'
 posts = json.load(open(os.path.join(A, 'posts.json'), encoding='utf-8'))
 items = json.load(open(os.path.join(A, 'items.json'), encoding='utf-8'))
-flag = {}
+lab2fn = dict(items)
+flag = {}   # файл -> main/some/unsure
 for f in glob.glob(os.path.join(A, 'dity-*.json')):
     d = json.load(open(f, encoding='utf-8'))
     for k in ('main', 'some', 'unsure'):
-        for i in d[k]: flag[i] = k
+        for i in d[k]: flag[i if d.get('by') == 'files' else lab2fn[i]] = k
 files = {}
 for lab, fn in items:
-    key = fn.rsplit('_', 1)[0]
-    files.setdefault(key, []).append((fn, flag.get(lab)))
+    files.setdefault(fn.rsplit('_', 1)[0], []).append(fn)
+# нові фото з «Медиафайлов» (<допис>_m<fbid>.jpg)
+for fn in sorted(os.listdir(os.path.join(A, 'foto'))):
+    if '_m' in fn: files.setdefault(fn.split('_m')[0], []).append(fn)
+files = {k: [(fn, flag.get(fn)) for fn in v] for k, v in files.items()}
+VIDEO = {'1733771600509593': 'https://www.facebook.com/watch/?v=631599089883410',
+         '1001631163723644': 'https://www.facebook.com/watch/?v=3015416432054256',
+         '927477337805694': 'https://www.facebook.com/reel/286870439986573'}
 # --- місця
 ch = json.load(open(os.path.join(R, 'site', 'data', 'churches.json'), encoding='utf-8'))
 extra = json.load(open(os.path.join(A, 'coords-extra.json'), encoding='utf-8'))
@@ -109,6 +116,8 @@ def tidy(c):
         l = re.sub(r'\s*/?\s*и ещё \d+$', '', l)
         if l: out.append(l)
     return '\n'.join(out).strip()
+import shutil
+for sub in ('foto', 'mini'): shutil.rmtree(os.path.join(R, 'site', 'istoriia', sub), ignore_errors=True)
 os.makedirs(os.path.join(R, 'site', 'istoriia', 'foto'), exist_ok=True)
 os.makedirs(os.path.join(R, 'site', 'istoriia', 'mini'), exist_ok=True)
 pub, aside, kids_img = [], [], 0
@@ -118,8 +127,9 @@ for p in posts:
     ok = [fn for fn, f in fl if not f]
     hid = len(fl) - len(ok); kids_img += hid
     if fl and not ok:
-        aside.append({'id': p['id'], 'url': G + p['id'] + '/', 'date': p['date'], 'cap': cap, 'photos': len(fl)}); continue
-    if not fl and len(cap) < 12: continue
+        aside.append({'id': p['id'], 'url': G + p['id'] + '/', 'date': p['date'], 'cap': cap, 'photos': len(fl),
+                      'main': sum(1 for _, f in fl if f == 'main'), 'some': sum(1 for _, f in fl if f == 'some'), 'unsure': sum(1 for _, f in fl if f == 'unsure')}); continue
+    if not fl and len(cap) < 12 and p['id'] not in VIDEO: continue
     places = [k for k, rx in PLRX.items() if rx.search(cap)]
     # порядок появи в тексті
     places.sort(key=lambda k: PLRX[k].search(cap).start())
@@ -139,13 +149,22 @@ for p in posts:
         big = im.copy(); big.thumbnail((1000, 1000)); big.save(os.path.join(R, 'site', 'istoriia', 'foto', dst), quality=74, optimize=True)
         sm = im.copy(); sm.thumbnail((440, 440)); sm.save(os.path.join(R, 'site', 'istoriia', 'mini', dst), quality=70, optimize=True)
         imgs.append(dst)
+    typ = 'video' if p['id'] in VIDEO else ('photo' if imgs else 'text')
+    if typ == 'photo' and re.search(r'[Сс]писок|[Дд]окумент|[Лл]ист|[Сс]правк|[Пп]освідк|[Пп]ротокол|[Аа]кт|[Сс]водк|[Зз]аключение|[Пп]останов|[Кк]арточк|[Пп]исьм|[Зз]аметк|архів[уа]? КГБ|архива КГБ|[Сс]татистик|[Гг]азет', cap):
+        typ = 'doc'
     pub.append({'id': p['id'], 'url': G + p['id'] + '/', 'author': p['author'], 'date': p['date'], 'cap': cap, 'cut': p['cut'],
-                'imgs': imgs, 'hid': hid, 'more': p['more'], 'places': places, 'years': years, 'decs': decs, 'topics': topics, 'names': names})
+                'imgs': imgs, 'hid': hid, 'type': typ, 'video': VIDEO.get(p['id'], ''), 'places': places, 'years': years, 'decs': decs, 'topics': topics, 'names': names})
 used = {pl for x in pub for pl in x['places']}
 meta = {'collected': '2026-12-29', 'group': 'https://www.facebook.com/groups/241261609760607',
-        'total': len(posts) + 1, 'shown': len(pub), 'aside': len(aside), 'kidsImg': kids_img,
+        'total': len(posts), 'shown': len(pub), 'aside': len(aside), 'kidsImg': kids_img,
         'withPlace': sum(1 for x in pub if x['places']), 'withYear': sum(1 for x in pub if x['decs']),
-        'noCap': sum(1 for x in pub if not x['cap'])}
+        'noCap': sum(1 for x in pub if not x['cap']),
+        'photosAll': sum(len(v) for v in files.values()), 'photosShown': sum(len(x['imgs']) for x in pub),
+        'kidsMain': sum(1 for f in flag.values() if f == 'main'), 'kidsSome': sum(1 for f in flag.values() if f == 'some'), 'kidsUnsure': sum(1 for f in flag.values() if f == 'unsure'),
+        'mediaTab': 1017, 'videos': len(VIDEO), 'files': 0, 'albums': 0,
+        'first': min(x['date'] for x in pub), 'last': max(x['date'] for x in pub),
+        'yearMin': min((y for x in pub for y in x['years']), default=0), 'yearMax': max((y for x in pub for y in x['years'] if y < 2027), default=0),
+        'types': {t: sum(1 for x in pub if x['type'] == t) for t in ('photo', 'doc', 'text', 'video')}}
 json.dump({'meta': meta, 'places': {k: PL[k] for k in sorted(used)}, 'items': pub},
           open(os.path.join(R, 'site', 'data', 'istoriia.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 json.dump(aside, open(os.path.join(A, 'vidkladeno-dity.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

@@ -34,5 +34,16 @@ for p in d['posts']:
     if p['author'] and ('обновил описание' in p['author'] or 'изменил название' in p['author'] or 'создал группу' in p['author']): continue
     posts.append({'id': k, 'author': author, 'date': pdate(date), 'admin': author == 'Олександр Зайцев',
                   'cap': cap, 'cut': cut, 'nimg': len(d['images'].get(k, [])), 'more': p.get('more') or ''})
+seen = {p['id'] for p in posts}
+for k, e in extra.items():
+    if k not in seen and len(e) > 4 and e[4] == 'new':
+        posts.insert(0, {'id': k, 'author': e[1], 'date': pdate(e[2]), 'admin': e[1] == 'Олександр Зайцев', 'cap': clean(e[3]), 'cut': False, 'nimg': 0, 'more': ''})
+# повні тексти довгих дописів
+ft = os.path.join(B, 'full-texts.json')
+if os.path.exists(ft):
+    full = json.load(open(ft, encoding='utf-8'))
+    for p in posts:
+        t = full.get('t_' + p['id'])
+        if t: p['cap'] = clean(t); p['cut'] = False
 json.dump(posts, open(os.path.join(B, 'posts.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
 print(len(posts), 'дописів;', sum(1 for p in posts if not p['date']), 'без дати;', sum(1 for p in posts if not p['cap']), 'без підпису;', sum(1 for p in posts if not p['nimg']), 'без фото')
